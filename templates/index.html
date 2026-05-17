@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PyAssist — AI Python Code Analyzer</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='28'>⚡</text></svg>" />
+  <meta name="description" content="PyAssist is an AI-powered Python code assistant that can fix, explain, and optimize your code using the Gemini API." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <!-- Background Orbs -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- Header -->
+  <header class="header" id="header">
+    <div class="header-left">
+      <div class="logo">
+        <span class="logo-icon">⚡</span>
+        <span class="logo-text">Py<span class="logo-accent">Assist</span></span>
+      </div>
+      <div class="header-badge">v1.0 · Gemini Flash</div>
+    </div>
+    <div class="header-center">
+      <div class="rate-indicator" id="rateIndicator">
+        <span class="rate-dot" id="rateDot"></span>
+        <span class="rate-text" id="rateText">Ready</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="memory-badge" id="memoryBadge">
+        <span class="memory-icon">🧠</span>
+        <span id="memoryCount">0</span>/<span id="memoryMax">3</span>
+        <span class="memory-label">memory</span>
+      </div>
+      <button class="btn-icon" id="clearMemoryBtn" title="Clear Memory">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+        </svg>
+      </button>
+      <div class="header-badge flask-badge" title="Backend powered by Flask">
+        <span>🐍</span> Flask
+      </div>
+    </div>
+  </header>
+
+
+  <!-- Main Layout -->
+  <main class="main" id="main">
+
+    <!-- Left: Input Panel -->
+    <section class="panel panel-input" id="inputPanel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-icon">📝</span>
+          Code Input
+        </div>
+        <div class="panel-actions">
+          <button class="btn-ghost btn-sm" id="pasteBtn" title="Paste from clipboard">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+            </svg>
+            Paste
+          </button>
+          <button class="btn-ghost btn-sm" id="clearCodeBtn" title="Clear code">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="code-editor-wrapper">
+        <div class="line-numbers" id="lineNumbers">1</div>
+        <textarea
+          class="code-editor"
+          id="codeEditor"
+          placeholder="# Paste your Python code here...&#10;def greet(name)&#10;    print('Hello ' + name)"
+          spellcheck="false"
+        ></textarea>
+      </div>
+
+      <div class="code-meta" id="codeMeta">
+        <span id="lineCount">0 lines</span>
+        <span class="sep">·</span>
+        <span id="charCount">0 chars</span>
+      </div>
+
+      <!-- Shortcuts / Task Selector -->
+      <div class="shortcuts">
+        <div class="shortcuts-label">Choose Task</div>
+        <div class="shortcuts-row">
+          <button class="shortcut-btn shortcut-fix active" id="btn-fix" data-task="fix">
+            <span class="shortcut-key">/fix</span>
+            <span class="shortcut-desc">Debug & Fix</span>
+          </button>
+          <button class="shortcut-btn shortcut-exp" id="btn-exp" data-task="exp">
+            <span class="shortcut-key">/exp</span>
+            <span class="shortcut-desc">Explain</span>
+          </button>
+          <button class="shortcut-btn shortcut-opt" id="btn-opt" data-task="opt">
+            <span class="shortcut-key">/opt</span>
+            <span class="shortcut-desc">Optimize</span>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn-run" id="runBtn">
+        <span class="btn-run-icon" id="btn-run-icon">▶</span>
+        <span class="btn-run-text" id="btn-run-text">Run PyAssist</span>
+        <div class="btn-run-loader" id="btnLoader"></div>
+      </button>
+    </section>
+
+    <!-- Right: Output Panel -->
+    <section class="panel panel-output" id="outputPanel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-icon">🫨</span>
+          Result
+          <span class="result-task-badge" id="resultTaskBadge" style="display:none"></span>
+        </div>
+        <div class="panel-actions">
+          <button class="btn-ghost btn-sm" id="copyResultBtn" style="display:none">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+            </svg>
+            Copy
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div class="output-empty" id="outputEmpty">
+        <div class="empty-icon">🐍</div>
+        <div class="empty-title">No result yet</div>
+        <div class="empty-sub">Paste your code, pick a task, and hit <strong>Run PyAssist</strong></div>
+        <div class="empty-shortcuts">
+          <span class="shortcut-hint fix-hint">/fix → find & fix bugs</span>
+          <span class="shortcut-hint exp-hint">/exp → explain code</span>
+          <span class="shortcut-hint opt-hint">/opt → optimize code</span>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div class="output-loading" id="outputLoading" style="display:none">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loadingText">Analyzing your code...</div>
+        <div class="loading-sub" id="loadingAttempt"></div>
+      </div>
+
+      <!-- Result Content -->
+      <div class="output-result" id="outputResult" style="display:none">
+        <div class="result-body" id="resultBody"></div>
+      </div>
+
+      <!-- Error State -->
+      <div class="output-error" id="outputError" style="display:none">
+        <div class="error-icon">⚠️</div>
+        <div class="error-msg" id="errorMsg"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom: Trace Log -->
+  <div class="trace-bar" id="traceBar">
+    <div class="trace-header" id="traceToggle">
+      <span class="trace-title">
+        <span class="trace-dot-live" id="traceLiveDot"></span>
+        Trace Log
+      </span>
+      <span class="trace-count" id="traceCount">0 entries</span>
+      <button class="btn-ghost btn-xs" id="clearTraceBtn">Clear</button>
+      <span class="trace-arrow" id="traceArrow">▲</span>
+    </div>
+    <div class="trace-body" id="traceBody">
+      <div class="trace-empty" id="traceEmpty">No trace events yet.</div>
+    </div>
+  </div>
+
+  <!-- Memory Panel (slide-in) -->
+  <div class="memory-panel" id="memoryPanel" style="display:none">
+    <div class="memory-panel-header">
+      <span>🧠 Memory</span>
+      <button class="btn-icon" id="closeMemoryBtn">✕</button>
+    </div>
+    <div class="memory-panel-body" id="memoryPanelBody">
+      <div class="trace-empty">No memory entries yet.</div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
